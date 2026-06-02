@@ -1,0 +1,306 @@
+.advanced-analytics {
+  width: 100%;
+}
+
+.analytics-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.analytics-btn {
+  width: 100%;
+  padding: 14px 16px;
+  background-color: var(--bg-white);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: all 0.25s ease;
+  text-align: left;
+}
+
+.analytics-btn:hover {
+  border-color: rgba(215, 21, 0, 0.28);
+  background-color: rgba(215, 21, 0, 0.04);
+  color: var(--primary-red);
+}
+
+.analytics-icon-wrap {
+  padding: 8px;
+  background-color: rgba(215, 21, 0, 0.08);
+  border-radius: 10px;
+  color: var(--primary-red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.analytics-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.analytics-modal-content {
+  background-color: var(--bg-white);
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+  width: 92%;
+  max-width: 1180px;
+  height: min(760px, 90vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.analytics-modal-header {
+  padding: 22px 24px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: var(--bg-white);
+}
+
+.analytics-modal-header h3 {
+  margin: 0;
+  font-size: 22px;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.analytics-modal-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.analytics-btn-icon {
+  background: var(--bg-white);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.analytics-btn-close {
+  background: rgba(215, 21, 0, 0.08);
+  border: none;
+  cursor: pointer;
+  color: var(--primary-red);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.analytics-modal-body {
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+  overflow: hidden;
+  background: var(--bg-light);
+}
+
+.analytics-modal-body-cluster {
+  overflow: visible;
+}
+
+.analytics-chart-card {
+  height: 100%;
+  width: 100%;
+  background: var(--bg-white);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 20px 24px 18px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+.analytics-cluster-chart-card {
+  overflow: visible;
+  z-index: 1;
+}
+
+.analytics-chart-title {
+  font-size: 18px;
+  color: var(--text-primary);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.analytics-chart-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  font-weight: 500;
+}
+
+.analytics-cluster-chart-body,
+.analytics-map-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.analytics-map-body {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #f1f5f9;
+}
+
+.analytics-chart-card .leaflet-container {
+  height: 100%;
+  width: 100%;
+}
+
+.analytics-zone-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: #667085;
+  background: var(--bg-white);
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  padding: 6px 10px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  cursor: help;
+  z-index: 30;
+  white-space: nowrap;
+}
+
+.analytics-zone-badge.warning {
+  color: var(--risk-medium);
+  border-color: var(--risk-medium-border);
+  background: var(--risk-medium-bg);
+}
+
+.analytics-zone-badge.danger {
+  color: var(--risk-high);
+  border-color: var(--risk-high-border);
+  background: var(--risk-high-bg);
+}
+
+.analytics-zone-tooltip {
+  display: none;
+  position: absolute;
+  width: 250px;
+  background: var(--bg-white);
+  color: #334155;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+  white-space: normal;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.analytics-zone-badge:hover {
+  z-index: 9998;
+}
+
+.analytics-zone-badge:hover .analytics-zone-tooltip {
+  display: block;
+}
+
+/* Stable Zone: tooltip bottom-right */
+.tooltip-bottom-right .analytics-zone-tooltip {
+  top: calc(100% + 10px);
+  left: 0;
+}
+
+/* Low Credit / Low Risk: tooltip top-right */
+.tooltip-top-right .analytics-zone-tooltip {
+  bottom: calc(100% + 10px);
+  left: 0;
+}
+
+/* Watchlist: tooltip top-left */
+.tooltip-top-left .analytics-zone-tooltip {
+  bottom: calc(100% + 10px);
+  right: 0;
+}
+
+/* High Risk Zone: tooltip bottom-left */
+.tooltip-bottom-left .analytics-zone-tooltip {
+  top: calc(100% + 10px);
+  right: 0;
+}
+
+.analytics-custom-tooltip {
+  background: var(--bg-white);
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
+  font-size: 13px;
+  color: #334155;
+  min-width: 220px;
+}
+
+.analytics-tooltip-header {
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.analytics-empty-state,
+.analytics-loading-container {
+  height: 100%;
+  min-height: 360px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--bg-white);
+  border-radius: 16px;
+}
+
+.analytics-error-container {
+  padding: 24px;
+  background-color: var(--risk-high-bg);
+  border: 1px solid var(--risk-high-border);
+  border-radius: 12px;
+  color: var(--risk-high);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.analytics-spin {
+  animation: analyticsSpin 1.5s linear infinite;
+}
+
+@keyframes analyticsSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
