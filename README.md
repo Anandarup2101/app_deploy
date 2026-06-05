@@ -47,8 +47,7 @@ Backend also loads:
 
 ## Prerequisites
 
-- **Docker** + Docker Compose (recommended)
-- OR local runtimes:
+- For local runtimes:
   - Python 3.11+
   - Node.js 18+
 
@@ -108,33 +107,8 @@ Located in `backend/services/inputs/`:
 
 ---
 
-## Run with Docker Compose (recommended)
+## Run frontend locally
 
-### 1) Configure environment
-Create a `.env` file and provide Azure OpenAI variables. For example, create it alongside `backend/` or ensure your Docker environment passes them.
-
-### 2) Start backend
-From repository root (`app_deploy/`):
-
-```bash
-docker compose -f backend/docker-compose.yml up --build
-```
-
-This will:
-- Build the backend image using `backend/Dockerfile`
-- Expose backend on `http://localhost:8000`
-- Mount:
-  - `backend/models` -> `/app/models`
-  - `backend/services/inputs` -> `/app/services/inputs`
-- Provide a `/health` check.
-
-> The compose file does not start the React frontend. Run it separately (next section).
-
----
-
-## Run frontend
-
-### Option A: Local dev server
 From `frontend/`:
 
 ```bash
@@ -143,6 +117,11 @@ npm install
 npm start
 ```
 
+If npm install fails ou might have to login to npm :
+
+```bash
+npm login
+```
 Then open the URL shown by `npm start` (typically `http://localhost:3000`).
 
 **Important**: Update `frontend/src/api.js`:
@@ -152,13 +131,9 @@ Then open the URL shown by `npm start` (typically `http://localhost:3000`).
 // baseURL: "http://localhost:8000",
 baseURL: "https://risk-analysis-gtczgeh0gse2f5a5.southindia-01.azurewebsites.net",
 ```
-
-### Option B: Use the deployed backend (frontend only)
-If you keep the deployed backend baseURL in `src/api.js`, you can run only the frontend locally for UI development.
-
 ---
 
-## Run backend locally (no Docker)
+## Run backend locally
 
 ### 1) Create a Python virtual environment
 From `backend/`:
