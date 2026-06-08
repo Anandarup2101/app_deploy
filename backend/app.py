@@ -1,8 +1,22 @@
 from pathlib import Path
 import json
+import logging
+import sys
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+
+# Setup logging with console output
+logging.basicConfig(
+    level=logging.DEBUG,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.StreamHandler(sys.stdout),
+        logging.FileHandler("app.log")
+    ]
+)
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.DEBUG)
 
 # ================= FRONTEND SERVING IMPORTS - OPTIONAL =================
 # Uncomment ONLY if you want FastAPI to serve the React production build.
@@ -78,12 +92,52 @@ from utils.chat_store import (
 
 app = FastAPI()
 
+# Log startup info
+logger.info("=" * 80)
+logger.info("🚀 RISK ANALYSIS APP STARTING UP")
+logger.info("=" * 80)
+
+
+# Startup event
+@app.on_event("startup")
+async def startup_event():
+    logger.info("\n" + "=" * 80)
+    logger.info("✅ APP IS READY!")
+    logger.info("🌐 Available at: http://localhost:8000")
+    logger.info("📊 Dashboard: http://localhost:8000/docs")
+    logger.info("=" * 80 + "\n")
+
 
 # ================= GLOBAL VARIABLES =================
 
 BASE_DIR = Path(__file__).resolve().parent
 USERS_PATH = BASE_DIR / "services" / "inputs" / "users.xlsx"
 CACHE_DIR = BASE_DIR / "data_cache"
+
+logger.info(f"\n📁 BASE_DIR: {BASE_DIR}")
+logger.info(f"📁 USERS_PATH: {USERS_PATH}")
+logger.info(f"📁 CACHE_DIR: {CACHE_DIR}\n")
+
+# Validate that critical files exist
+if not USERS_PATH.exists():
+    logger.error(f"❌ Users file NOT FOUND at: {USERS_PATH}")
+    logger.error(f"   Absolute path: {USERS_PATH.absolute()}")
+else:
+    logger.info(f"✅ Users file found at: {USERS_PATH}")
+
+if not CACHE_DIR.exists():
+    logger.error(f"❌ Cache directory NOT FOUND at: {CACHE_DIR}")
+else:
+    logger.info(f"✅ Cache directory found at: {CACHE_DIR}")
+    
+    # Check individual cache files
+    cache_files = ["shap_summary.json", "shap_bar.json", "pdp_data.json", "waterfall_data.json"]
+    for fname in cache_files:
+        fpath = CACHE_DIR / fname
+        if fpath.exists():
+            logger.info(f"   ✅ {fname}")
+        else:
+            logger.warning(f"   ⚠️  {fname} NOT FOUND")
 
 
 # ================= FRONTEND PATHS - OPTIONAL =================
@@ -110,17 +164,40 @@ CACHE_DIR = BASE_DIR / "data_cache"
 
 # ================= CACHE FILES =================
 
-with open(CACHE_DIR / "shap_summary.json") as f:
-    SHAP_SUMMARY = json.load(f)
+logger.info("\n📦 Loading cache files...")
+try:
+    with open(CACHE_DIR / "shap_summary.json") as f:
+        SHAP_SUMMARY = json.load(f)
+    logger.info("   ✅ shap_summary.json loaded")
+except Exception as e:
+    logger.error(f"   ❌ Failed to load shap_summary.json: {e}")
+    raise
 
-with open(CACHE_DIR / "shap_bar.json") as f:
-    SHAP_BAR = json.load(f)
+try:
+    with open(CACHE_DIR / "shap_bar.json") as f:
+        SHAP_BAR = json.load(f)
+    logger.info("   ✅ shap_bar.json loaded")
+except Exception as e:
+    logger.error(f"   ❌ Failed to load shap_bar.json: {e}")
+    raise
 
-with open(CACHE_DIR / "pdp_data.json") as f:
-    PDP_DATA = json.load(f)
+try:
+    with open(CACHE_DIR / "pdp_data.json") as f:
+        PDP_DATA = json.load(f)
+    logger.info("   ✅ pdp_data.json loaded")
+except Exception as e:
+    logger.error(f"   ❌ Failed to load pdp_data.json: {e}")
+    raise
 
-with open(CACHE_DIR / "waterfall_data.json") as f:
-    WF_DATA = json.load(f)
+try:
+    with open(CACHE_DIR / "waterfall_data.json") as f:
+        WF_DATA = json.load(f)
+    logger.info("   ✅ waterfall_data.json loaded")
+except Exception as e:
+    logger.error(f"   ❌ Failed to load waterfall_data.json: {e}")
+    raise
+
+logger.info("✅ All cache files loaded successfully\n")
 
 
 # ================= CORS =================
@@ -150,52 +227,42 @@ app.add_middleware(
 
 @app.get("/health")
 def health():
+    logger.debug("Health check called")
     return {"status": "ok"}
 
 
-# ================= LOGIN =================
+# ================= LOGIN - BYPASSED FOR DIRECT ACCESS =================
 
 @app.post("/login")
 async def login(request: Request):
+    """
+    Login endpoint - currently bypassed.
+    Returns a default admin user for direct app access.
+    """
     try:
-        data = await request.json()
-
-        username = data.get("username")
-        password = data.get("password")
-
-        if not username or not password:
-            raise HTTPException(
-                status_code=400,
-                detail="Username and password required",
-            )
-
-        users_df = load_users(USERS_PATH)
-        user_row = users_df[users_df["username"] == username]
-
-        if user_row.empty:
-            raise HTTPException(status_code=400, detail="Invalid username")
-
-        db_user = str(user_row.iloc[0]["username"])
-        db_pass = str(user_row.iloc[0]["password_hash"])
-        role = str(user_row.iloc[0]["role"])
-
-        if password != db_pass:
-            raise HTTPException(status_code=400, detail="Invalid password")
-
+        logger.info("✅ Login bypassed - returning default admin user")
         return {
-            "username": db_user,
-            "role": role,
+            "username": "admin",
+            "role": "admin",
             "message": "Login successful",
         }
 
-    except HTTPException:
-        raise
-
     except Exception as e:
+        logger.error(f"Login error: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=500,
             detail=f"Login failed: {str(e)}",
         )
+
+
+@app.get("/default-user")
+async def get_default_user():
+    """Get default user for auto-login on frontend."""
+    return {
+        "username": "admin",
+        "role": "admin",
+        "message": "Using default admin user",
+    }
 
 
 # ================= DASHBOARD =================
@@ -231,7 +298,7 @@ async def dashboard_overview(request: Request):
             table=data.get("table", []),
         )
 
-        result = run_llm_task(
+        result = await run_llm_task(
             "dashboard_overview",
             {
                 "overview_payload": overview_payload,
@@ -264,11 +331,11 @@ async def dashboard_overview(request: Request):
 # ================= GLOBAL SHAP =================
 
 @app.get("/global-shap")
-def global_explainability():
+async def global_explainability():
     try:
         compact_payload = summarize_shap_for_llm(SHAP_SUMMARY)
 
-        llm_result = run_global_shap_explanations(
+        llm_result = await run_global_shap_explanations(
             compact_payload=compact_payload,
             shap_bar=SHAP_BAR,
         )
@@ -352,7 +419,7 @@ async def waterfall_explanation(request: Request):
                 "explanation": "No waterfall features available for explanation."
             }
 
-        result = run_llm_task(
+        result = await run_llm_task(
             "waterfall_explanation",
             {
                 "llm_payload": llm_payload,
@@ -510,7 +577,7 @@ async def ask_llm(request: Request):
             pdp_data=PDP_DATA,
         )
 
-        result = run_llm_task(
+        result = await run_llm_task(
             "smart_ask",
             {
                 "prompt":     prompt,

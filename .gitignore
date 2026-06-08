@@ -1,1 +1,29 @@
-/.sixth
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+
+# Node
+node_modules/
+build/
+dist/
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+
+# Local artifacts
+.coverage
+.pytest_cache/
+*.local
+.env.*
+credentials.json
+*.pem
+*.key
+.credentials

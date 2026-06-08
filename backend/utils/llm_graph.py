@@ -1,22 +1,16 @@
 import os
 import json
 import re
+import asyncio
 from typing import Any, Dict, Literal, TypedDict, Optional
 from collections import defaultdict, deque
 
 from dotenv import load_dotenv
-from openai import AzureOpenAI
 from langgraph.graph import StateGraph, START, END
 
+from utils.llm import llm_service
+
 load_dotenv()
-
-client = AzureOpenAI(
-    api_key=os.getenv("AZURE_OPENAI_API_KEY"),
-    azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
-    api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
-)
-
-DEPLOYMENT_NAME = os.getenv("AZURE_OPENAI_DEPLOYMENT_NAME")
 
 # ---------------- CHAT MEMORY ----------------
 
@@ -39,40 +33,39 @@ def _safe_json(data: Any) -> str:
         return str(data)
 
 
-def _call_llm(system_prompt: str, user_prompt: str, max_tokens: int = 350) -> str:
-    response = client.chat.completions.create(
-        model=DEPLOYMENT_NAME,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        temperature=0.2,
+async def _call_llm(system_prompt: str, user_prompt: str, max_tokens: int = 350) -> str:
+    """Call Bedrock LLM synchronously by wrapping async call."""
+    messages = [
+        {"role": "user", "content": user_prompt},
+    ]
+    response = await llm_service.chat(
+        messages=messages,
+        system=system_prompt,
         max_tokens=max_tokens,
     )
-    return str(response.choices[0].message.content or "")
+    return response.text
 
 
-def _call_llm_with_memory(
+async def _call_llm_with_memory(
     session_id: str,
     system_prompt: str,
     user_prompt: str,
     max_tokens: int = 450,
     memory_user_text: Optional[str] = None,
 ) -> str:
+    """Call Bedrock LLM with conversation memory."""
     memory = list(CHAT_MEMORY[session_id])
 
-    messages = [{"role": "system", "content": system_prompt}]
-    messages.extend(memory)
+    messages = memory.copy()
     messages.append({"role": "user", "content": user_prompt})
 
-    response = client.chat.completions.create(
-        model=DEPLOYMENT_NAME,
+    response = await llm_service.chat(
         messages=messages,
-        temperature=0.2,
+        system=system_prompt,
         max_tokens=max_tokens,
     )
 
-    answer = str(response.choices[0].message.content or "")
+    answer = response.text
 
     # Store only clean user question, not full injected context
     CHAT_MEMORY[session_id].append(
@@ -141,7 +134,7 @@ def route_task(state: LLMState) -> Literal[
 
 # ---------------- NODES ----------------
 
-def dashboard_overview_node(state: LLMState) -> LLMState:
+async def dashboard_overview_node(state: LLMState) -> LLMState:
     payload = state.get("payload", {})
     overview_payload = payload.get("overview_payload", {})
 
@@ -166,7 +159,7 @@ Dashboard data:
 {_safe_json(overview_payload)}
 """
 
-    answer = _call_llm(
+    answer = await _call_llm(
         "You are a healthcare risk intelligence assistant. Write concise executive summaries.",
         prompt,
         max_tokens=250,
@@ -175,7 +168,7 @@ Dashboard data:
     return {"output": {"overview": answer}}
 
 
-def global_shap_summary_node(state: LLMState) -> LLMState:
+async def global_shap_summary_node(state: LLMState) -> LLMState:
     payload = state.get("payload", {})
     compact_payload = payload.get("compact_payload", {})
 
@@ -198,7 +191,7 @@ Data:
 {_safe_json(compact_payload.get("summary_plot_interpretation_data"))}
 """
 
-    answer = _call_llm(
+    answer = await _call_llm(
         "You explain ML model plots in simple healthcare business language.",
         prompt,
         max_tokens=220,
@@ -207,7 +200,7 @@ Data:
     return {"output": {"summary_explanation": answer}}
 
 
-def global_shap_bar_node(state: LLMState) -> LLMState:
+async def global_shap_bar_node(state: LLMState) -> LLMState:
     payload = state.get("payload", {})
     shap_bar = payload.get("shap_bar", {})
 
@@ -224,7 +217,7 @@ Data:
 {_safe_json(shap_bar)}
 """
 
-    answer = _call_llm(
+    answer = await _call_llm(
         "You explain ML model plots in simple healthcare business language.",
         prompt,
         max_tokens=220,
@@ -233,7 +226,7 @@ Data:
     return {"output": {"bar_explanation": answer}}
 
 
-def waterfall_explanation_node(state: LLMState) -> LLMState:
+async def waterfall_explanation_node(state: LLMState) -> LLMState:
     payload = state.get("payload", {})
     llm_payload = payload.get("llm_payload", {})
 
@@ -258,7 +251,7 @@ Data:
 {_safe_json(llm_payload)}
 """
 
-    answer = _call_llm(
+    answer = await _call_llm(
         "You explain hospital risk model outputs in simple business language.",
         prompt,
         max_tokens=230,
@@ -267,7 +260,7 @@ Data:
     return {"output": {"explanation": answer, "explanation_payload": llm_payload}}
 
 
-def smart_ask_node(state: LLMState) -> LLMState:
+async def smart_ask_node(state: LLMState) -> LLMState:
     payload = state.get("payload", {})
 
     user_question = payload.get("prompt", "")
@@ -320,7 +313,7 @@ Available platform context:
 {_safe_json(context)}
 """
 
-    answer = _call_llm_with_memory(
+    answer = await _call_llm_with_memory(
         session_id=session_id,
         system_prompt=system_prompt,
         user_prompt=user_prompt,
@@ -366,9 +359,9 @@ def build_graph():
 llm_graph = build_graph()
 
 
-def run_llm_task(task: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+async def run_llm_task(task: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     try:
-        result = llm_graph.invoke(
+        result = await llm_graph.ainvoke(
             {
                 "task": task,
                 "payload": payload,
@@ -379,17 +372,17 @@ def run_llm_task(task: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         return {"error": str(e)}
 
 
-def run_global_shap_explanations(
+async def run_global_shap_explanations(
     compact_payload: Dict[str, Any],
     shap_bar: Dict[str, Any],
 ) -> Dict[str, str]:
 
-    summary_result = run_llm_task(
+    summary_result = await run_llm_task(
         "global_shap_summary",
         {"compact_payload": compact_payload},
     )
 
-    bar_result = run_llm_task(
+    bar_result = await run_llm_task(
         "global_shap_bar",
         {"shap_bar": shap_bar},
     )

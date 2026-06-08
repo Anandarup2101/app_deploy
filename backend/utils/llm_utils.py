@@ -182,17 +182,27 @@ def build_smart_ask_context(
     dashboard_payload = build_dashboard_response(df)
     compact_shap_payload = summarize_shap_for_llm(shap_summary)
 
+    # 🔥 LIMIT CONTEXT: Only send top 20 hospitals instead of all 1000
+    # This prevents token limit exceeded errors (211k+ tokens)
+    limited_table = dashboard_payload.get("table", [])[:20]
+    
     context = {
-        "full_dashboard_data": dashboard_payload,
+        "dashboard_summary": {
+            "cards": dashboard_payload.get("cards", {}),
+            "top_hospitals": limited_table,  # Only top 20 instead of all 1000
+            "charts_summary": {
+                "risk_distribution": dashboard_payload.get("charts", {}).get("donut", {}),
+                "exposure_by_tier": dashboard_payload.get("charts", {}).get("line", []),
+            }
+        },
         "global_model_context": {
             "shap_summary_compact": compact_shap_payload,
-            "shap_bar": shap_bar,
+            "shap_bar_top_features": shap_bar[:10] if isinstance(shap_bar, list) else shap_bar,  # Limit to top 10
         },
-        "available_columns": list(df.columns),
         "instruction_to_llm": (
-            "Use full_dashboard_data.table when the user asks for all hospitals, "
-            "lists, filtered groups, critical hospitals, specialty-specific hospitals, "
-            "or hospital comparisons. Do not rely only on top_risky_hospitals."
+            "Use top_hospitals when the user asks for specific hospitals. "
+            "For aggregate queries, use dashboard_summary.cards which has full statistics. "
+            "If user asks about hospitals not in top_hospitals, acknowledge they're in the lower risk tier."
         ),
     }
 

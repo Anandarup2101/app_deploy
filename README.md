@@ -4,7 +4,7 @@ This repository contains a **FastAPI backend** and a **React frontend** that tog
 
 - A hospital risk **dashboard** (cards + multiple charts)
 - **Model explainability** outputs (global SHAP + per-hospital waterfall/PDP/trees)
-- A **chat/assistant** (“smart ask”) that explains dashboard and model outputs using **Azure OpenAI**
+- A **chat/assistant** ("smart ask") that explains dashboard and model outputs using **AWS Bedrock**
 - A simple **login** flow backed by `users.xlsx`
 
 ---
@@ -21,7 +21,7 @@ This repository contains a **FastAPI backend** and a **React frontend** that tog
   - `POST /individual-hospital`
   - `POST /charts/geo-heatmap`
   - `POST /charts/cluster-scatter`
-  - `POST /llm/ask` (chat with Azure OpenAI)
+  - `POST /llm/ask` (chat with AWS Bedrock)
   - Chat session management:
     - `GET /chat/sessions`
     - `POST /chat/session`
@@ -52,34 +52,32 @@ Backend also loads:
   - Node.js 18+
 
 For chat features:
-- **Azure OpenAI** access
+- **AWS Bedrock** access with API key
 - Required environment variables (see below)
 
 ---
 
-## Environment variables (Azure OpenAI)
+## Environment variables (AWS Bedrock)
 
-The backend initializes the Azure OpenAI client in `backend/utils/llm_graph.py`.
+The backend uses AWS Bedrock as the LLM provider. Configuration is defined in `backend/utils/llm.py`.
 
 Set the following environment variables:
 
-- `AZURE_OPENAI_API_KEY`
-- `AZURE_OPENAI_ENDPOINT`
-- `AZURE_OPENAI_API_VERSION`
-- `AZURE_OPENAI_DEPLOYMENT_NAME`
+- `AWS_BEARER_TOKEN_BEDROCK` - Bearer token from AWS Bedrock Console
+- `AWS_REGION` - AWS region (default: `us-east-1`)
+- `BEDROCK_MODEL_ID` - Claude model ID (optional, uses Claude Haiku by default)
 
 These are loaded via `python-dotenv` (`load_dotenv()`), so you can place them in a `.env` file.
 
 ### Example `.env`
 
 ```bash
-AZURE_OPENAI_API_KEY="<your-key>"
-AZURE_OPENAI_ENDPOINT="https://<your-resource>.openai.azure.com/"
-AZURE_OPENAI_API_VERSION="2024-02-15-preview"
-AZURE_OPENAI_DEPLOYMENT_NAME="<your-deployment-name>"
+AWS_BEARER_TOKEN_BEDROCK="bedrock-api-key-YOUR_TOKEN_HERE"
+AWS_REGION="us-east-1"
+BEDROCK_MODEL_ID="us.anthropic.claude-haiku-4-5-20251001-v1:0"
 ```
 
-> Note: The repo does not include a `.env` file. Create one at the appropriate location for your run method (Docker/local).
+> Note: The repo does not include a `.env` file. Use `.env.example` as a template and create one at the appropriate location for your run method (Docker/local).
 
 ---
 
@@ -250,12 +248,12 @@ app_deploy/
 If you changed input spreadsheets, ensure they contain all columns listed in the pickle bundle.
 
 ### Smart Ask returns errors / LLM not working
-Most common cause: missing Azure OpenAI environment variables.
+Most common cause: missing AWS Bedrock environment variables.
 Verify:
-- `AZURE_OPENAI_API_KEY`
-- `AZURE_OPENAI_ENDPOINT`
-- `AZURE_OPENAI_API_VERSION`
-- `AZURE_OPENAI_DEPLOYMENT_NAME`
+- `AWS_BEARER_TOKEN_BEDROCK` is set and starts with `bedrock-api-key-`
+- `AWS_REGION` is correct (e.g., `us-east-1`)
+- AWS Bedrock API is accessible from your network
+- Check logs for detailed error messages from the Bedrock provider
 
 ### CORS / frontend can’t reach backend
 CORS in backend is permissive (`allow_origins=["*"]`), but if you harden it later, set allowed origins to your frontend domain.

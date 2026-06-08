@@ -1,5 +1,6 @@
 from functools import lru_cache
 from typing import List, Optional
+import logging
 
 import numpy as np
 import pandas as pd
@@ -8,6 +9,8 @@ from pydantic import BaseModel
 from services.data_loader import load_data
 from services.feature_engineering import engineer_features
 from services.prediction import run_prediction, features
+
+logger = logging.getLogger(__name__)
 
 from utils.charts import (
     get_donut_data,
@@ -89,10 +92,40 @@ def load_users(users_path):
 
 @lru_cache(maxsize=1)
 def get_processed_data():
-    df = load_data()
-    df = engineer_features(df)
-    df = run_prediction(df)
-    return df
+    try:
+        logger.info("=" * 80)
+        logger.info("🔄 Starting data processing pipeline...")
+        
+        # Step 1: Load raw data
+        logger.info("📥 Step 1: Loading raw data from Excel files...")
+        df = load_data()
+        logger.info(f"   ✅ Raw data loaded: {len(df)} rows, {len(df.columns)} columns")
+        logger.info(f"   📋 Columns: {df.columns.tolist()}")
+        
+        # Step 2: Engineer features
+        logger.info("⚙️  Step 2: Engineering features...")
+        df = engineer_features(df)
+        logger.info(f"   ✅ Features engineered: {len(df)} rows, {len(df.columns)} columns")
+        
+        # Step 3: Run predictions
+        logger.info("🤖 Step 3: Running predictions...")
+        df = run_prediction(df)
+        logger.info(f"   ✅ Predictions complete: {len(df)} rows, {len(df.columns)} columns")
+        logger.info(f"   📊 Risk scores: min={df['risk_score'].min():.2f}, max={df['risk_score'].max():.2f}, mean={df['risk_score'].mean():.2f}")
+        logger.info(f"   ⚠️  Risk flags: {int(df['risk_flag'].sum())} hospitals at risk")
+        
+        logger.info("=" * 80)
+        logger.info(f"✅ DATA PIPELINE COMPLETE: {len(df)} hospitals ready")
+        logger.info("=" * 80)
+        
+        return df
+        
+    except Exception as e:
+        logger.error("=" * 80)
+        logger.error("❌ DATA PIPELINE FAILED")
+        logger.error(f"Error: {str(e)}", exc_info=True)
+        logger.error("=" * 80)
+        raise
 
 
 # ---------------- FILTERS ----------------

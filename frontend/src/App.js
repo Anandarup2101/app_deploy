@@ -5,16 +5,62 @@ import DashboardPage from './pages/DashboardPage';
 import HospitalDetails from './pages/HospitalDetails';
 
 function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return !!localStorage.getItem('username');
-  });
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
+  // Auto-login on app load
   useEffect(() => {
-    const user = localStorage.getItem('username');
-    if (user) {
-      setIsAuthenticated(true);
-    }
+    const autoLogin = async () => {
+      try {
+        // Check if already logged in
+        const existingUser = localStorage.getItem('username');
+        if (existingUser) {
+          setIsAuthenticated(true);
+          setIsLoading(false);
+          return;
+        }
+
+        // Auto-login with default user
+        const response = await fetch('/default-user', {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          localStorage.setItem('username', data.username);
+          localStorage.setItem('role', data.role);
+          setIsAuthenticated(true);
+          console.log('✅ Auto-logged in as:', data.username);
+        }
+      } catch (error) {
+        console.warn('Auto-login failed:', error);
+        // Still allow access to dashboard
+        localStorage.setItem('username', 'admin');
+        localStorage.setItem('role', 'admin');
+        setIsAuthenticated(true);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    autoLogin();
   }, []);
+
+  if (isLoading) {
+    return (
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center', 
+        height: '100vh',
+        backgroundColor: '#f5f5f5',
+        fontSize: '18px'
+      }}>
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <BrowserRouter>
@@ -23,10 +69,6 @@ function App() {
           path="/login" 
           element={<LoginPage onLogin={() => setIsAuthenticated(true)} />} 
         />
-        {/* <Route 
-          path="/dashboard" 
-          element={isAuthenticated ? <DashboardPage /> : <Navigate to="/login" />} 
-        /> */}
         <Route 
           path="/hospital-details" 
           element={isAuthenticated ? <HospitalDetails /> : <Navigate to="/login" />} 

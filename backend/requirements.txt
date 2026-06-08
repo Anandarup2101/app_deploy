@@ -9,5 +9,6 @@ openpyxl
 typing_extensions
 gunicorn
 python-dotenv
-openai
+boto3
+httpx
 langgraph
