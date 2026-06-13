@@ -38,10 +38,10 @@ Backend also loads:
 
 ### Frontend (`frontend/`)
 - React app defined by `src/`
-- API base URL configured in `src/api.js`
-  - By default it points to the deployed backend URL:
-    - `https://risk-analysis-gtczgeh0gse2f5a5.southindia-01.azurewebsites.net`
-  - For local development, switch to `http://localhost:8000` as indicated in comments.
+- API base URL configured in `src/api.js` via the `REACT_APP_API_URL` environment variable
+  - Local development (`npm start`): defaults to `http://localhost:8000`
+  - Docker Compose: leave `REACT_APP_API_URL` empty — nginx proxies API calls to the backend
+  - Separate hosting: set `REACT_APP_API_URL` to your backend URL at image build time
 
 ---
 
@@ -50,6 +50,9 @@ Backend also loads:
 - For local runtimes:
   - Python 3.11+
   - Node.js 18+
+- For Docker deployment:
+  - Docker Desktop (or Docker Engine + Compose v2)
+  - See **[DOCKER.md](./DOCKER.md)** for full instructions
 
 For chat features:
 - **AWS Bedrock** access with API key
@@ -77,7 +80,43 @@ AWS_REGION="us-east-1"
 BEDROCK_MODEL_ID="us.anthropic.claude-haiku-4-5-20251001-v1:0"
 ```
 
-> Note: The repo does not include a `.env` file. Use `.env.example` as a template and create one at the appropriate location for your run method (Docker/local).
+> Note: The repo does not include a `.env` file. Use the templates below and create one for your run method:
+> - **Docker (recommended):** copy `.env.example` → `.env` in the **repo root**
+> - **Local backend only:** copy `backend/.env.example` → `backend/.env`
+
+---
+
+## Run with Docker (recommended)
+
+The fastest way to run both services together:
+
+```bash
+# 1. Configure environment
+cp .env.example .env
+# Edit .env — set AWS_BEARER_TOKEN_BEDROCK and optionally REACT_APP_API_URL
+
+# 2. Ensure data files exist (see "Data files" section below)
+
+# 3. Build and start
+docker compose up --build
+```
+
+| URL | Service |
+|-----|---------|
+| http://localhost:3000 | Frontend |
+| http://localhost:8000/health | Backend health check |
+
+### Key environment variables
+
+| Variable | When | Description |
+|----------|------|-------------|
+| `AWS_BEARER_TOKEN_BEDROCK` | Runtime (backend) | AWS Bedrock API key — **required for chat** |
+| `AWS_REGION` | Runtime (backend) | AWS region (default: `us-east-1`) |
+| `BEDROCK_MODEL_ID` | Runtime (backend) | Bedrock model ID (optional) |
+| `REACT_APP_API_URL` | Build time (frontend) | Backend URL; leave empty for docker-compose nginx proxy |
+| `BACKEND_PORT` / `FRONTEND_PORT` | Compose | Host port overrides (optional) |
+
+For deployment scenarios (split hosting, individual images, troubleshooting), see **[DOCKER.md](./DOCKER.md)**.
 
 ---
 
@@ -122,13 +161,16 @@ npm login
 ```
 Then open the URL shown by `npm start` (typically `http://localhost:3000`).
 
-**Important**: Update `frontend/src/api.js`:
-- For local backend, uncomment the local baseURL and comment the Azure deployment baseURL.
+The API base URL defaults to `http://localhost:8000` in `src/api.js`. To point at a different backend during local dev:
 
-```js
-// baseURL: "http://localhost:8000",
-baseURL: "https://risk-analysis-gtczgeh0gse2f5a5.southindia-01.azurewebsites.net",
+```bash
+# Windows (PowerShell)
+$env:REACT_APP_API_URL="https://api.your-domain.com"; npm start
+
+# Linux / macOS
+REACT_APP_API_URL=https://api.your-domain.com npm start
 ```
+
 ---
 
 ## Run backend locally
@@ -218,12 +260,14 @@ Because the DB is inside the backend folder, it persists as long as that directo
 ## Project structure (key folders)
 
 ```text
-app_deploy/
+risk_analysis-app/
   README.md
+  DOCKER.md              # Docker deployment guide
+  docker-compose.yml     # Run both services
+  .env.example           # Docker env template (copy to .env)
   backend/
     app.py
     Dockerfile
-    docker-compose.yml
     requirements.txt
     startup.sh
     models/
@@ -232,6 +276,8 @@ app_deploy/
       inputs/ (xlsx files)
     utils/
   frontend/
+    Dockerfile
+    nginx.conf
     package.json
     src/
       api.js
